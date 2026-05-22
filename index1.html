@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Pin Galvani (Kẽm - Đồng) - Chân thực</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Các class hỗ trợ chuyển đổi mượt mà */
+        .electrode-transition { transition: width 2s ease-in-out, transform 2s ease-in-out; }
+        .liquid-transition { transition: opacity 3s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center py-8 font-sans">
+
+    <div class="max-w-[1200px] w-full bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Header -->
+        <div class="bg-blue-700 text-white py-4 px-6 shadow-md z-10">
+            <h1 class="text-2xl font-bold text-center">Thí nghiệm ảo: Hoạt động tuần tự của Pin Galvani</h1>
+        </div>
+
+        <div class="flex flex-col lg:flex-row p-6 gap-6">
+            
+            <!-- KHU VỰC MÔ PHỎNG (Kích thước cố định để animation chuẩn xác) -->
+            <div class="w-full lg:w-[800px] flex justify-center bg-slate-50 rounded-xl border-2 border-gray-200 overflow-x-auto shadow-inner">
+                <div id="simulation-area" class="relative min-w-[800px] h-[500px] bg-white overflow-hidden">
+                    
+                    <!-- 1. Dây dẫn -->
+                    <div class="absolute left-[150px] top-[70px] w-[500px] h-[200px] border-t-[6px] border-l-[6px] border-r-[6px] border-gray-800 rounded-t-xl z-0 shadow-sm"></div>
+
+                    <!-- 2. Vôn kế -->
+                    <div class="absolute left-[400px] top-[20px] -translate-x-1/2 w-[120px] h-[120px] bg-gradient-to-b from-gray-100 to-gray-300 border-[8px] border-gray-800 rounded-full z-40 flex flex-col items-center justify-center shadow-xl">
+                        <div class="text-[10px] font-black uppercase text-gray-600 mb-1">Voltmeter</div>
+                        <div class="relative w-[80px] h-[40px] overflow-hidden">
+                            <div class="absolute bottom-0 left-0 w-full h-full rounded-t-full border-t-2 border-l-2 border-r-2 border-black border-dashed"></div>
+                            <div class="absolute top-[5px] left-[10px] text-[9px] font-bold">0</div>
+                            <div class="absolute top-[5px] right-[10px] text-[9px] font-bold">2</div>
+                            <!-- Kim vôn kế -->
+                            <div id="voltmeter-needle" class="absolute bottom-0 left-[38px] w-[4px] h-[35px] bg-red-600 rounded-t-sm origin-bottom transition-transform duration-1000 ease-out" style="transform: rotate(-45deg);"></div>
+                            <div class="absolute bottom-[-4px] left-[36px] w-[8px] h-[8px] bg-black rounded-full"></div>
+                        </div>
+                        <div id="voltage-display" class="font-mono font-black mt-2 text-green-700 bg-green-50 px-2 py-0.5 rounded border border-green-300 shadow-inner">0.00V</div>
+                    </div>
+
+                    <!-- 3. Cầu muối (C) -->
+                    <div class="absolute left-[240px] top-[160px] w-[320px] h-[150px] border-t-[28px] border-l-[28px] border-r-[28px] border-white/80 bg-transparent rounded-t-[40px] shadow-[0_0_15px_rgba(0,0,0,0.1),inset_0_0_10px_rgba(255,255,255,1)] backdrop-blur-sm z-30">
+                        <!-- Lõi gel chứa dung dịch -->
+                        <div class="absolute top-[-22px] left-[-22px] right-[-22px] h-[144px] border-t-[16px] border-l-[16px] border-r-[16px] border-blue-100/60 rounded-t-[34px] pointer-events-none"></div>
+                    </div>
+                    <div class="absolute left-[400px] top-[125px] -translate-x-1/2 text-sm font-bold text-gray-700 bg-white/80 px-2 rounded-full z-40 shadow-sm border border-gray-200">Cầu muối (KCl)</div>
+
+                    <!-- 4. Cốc A (Kẽm) -->
+                    <div class="absolute left-[40px] bottom-[20px] w-[220px] h-[240px] z-10">
+                        <!-- Dung dịch (có thể đổi độ đục) -->
+                        <div id="liquid-zn" class="liquid-transition absolute bottom-[4px] left-[4px] w-[212px] h-[170px] bg-gradient-to-b from-transparent to-gray-300/50 rounded-b-[20px] z-0"></div>
+                        <!-- Hiệu ứng thủy tinh -->
+                        <div class="absolute inset-0 border-4 border-t-0 border-white/90 rounded-b-3xl shadow-[inset_0_-10px_20px_rgba(255,255,255,0.9),0_10px_15px_rgba(0,0,0,0.1)] pointer-events-none z-20"></div>
+                        <div class="absolute bottom-[10px] w-full text-center font-bold text-gray-700 z-30 opacity-70">Dung dịch ZnSO₄</div>
+                    </div>
+
+                    <!-- 5. Cốc B (Đồng) -->
+                    <div class="absolute right-[40px] bottom-[20px] w-[220px] h-[240px] z-10">
+                        <!-- Dung dịch (màu xanh lam) -->
+                        <div id="liquid-cu" class="liquid-transition absolute bottom-[4px] left-[4px] w-[212px] h-[170px] bg-gradient-to-b from-blue-200/50 to-blue-600/80 rounded-b-[20px] z-0"></div>
+                        <!-- Hiệu ứng thủy tinh -->
+                        <div class="absolute inset-0 border-4 border-t-0 border-white/90 rounded-b-3xl shadow-[inset_0_-10px_20px_rgba(255,255,255,0.9),0_10px_15px_rgba(0,0,0,0.1)] pointer-events-none z-20"></div>
+                        <div class="absolute bottom-[10px] w-full text-center font-bold text-gray-100 z-30 drop-shadow-md">Dung dịch CuSO₄</div>
+                    </div>
+
+                    <!-- 6. Điện cực Kẽm (A) -->
+                    <div id="electrode-zn" class="electrode-transition absolute left-[120px] bottom-[30px] w-[60px] h-[260px] bg-gradient-to-r from-gray-400 via-gray-200 to-gray-500 border-2 border-gray-500 shadow-lg z-20 flex justify-center pt-4">
+                        <span class="font-black text-gray-800 drop-shadow-md text-center">Cực Âm<br>(Zn)</span>
+                    </div>
+
+                    <!-- 7. Điện cực Đồng (E) -->
+                    <div id="electrode-cu" class="electrode-transition absolute right-[120px] bottom-[30px] w-[60px] h-[260px] bg-gradient-to-r from-orange-600 via-orange-400 to-orange-700 border-2 border-orange-800 shadow-lg z-20 flex justify-center pt-4">
+                        <span class="font-black text-white drop-shadow-md text-center">Cực Dương<br>(Cu)</span>
+                    </div>
+
+                    <!-- NHÃN SƠ ĐỒ (A, B, C, D, E) -->
+                    <div class="absolute left-[100px] top-[250px] text-2xl font-black text-white bg-black/60 w-8 h-8 flex items-center justify-center rounded-full z-40">A</div>
+                    <div class="absolute left-[200px] bottom-[50px] text-2xl font-black text-white bg-black/60 w-8 h-8 flex items-center justify-center rounded-full z-40">B</div>
+                    <div class="absolute left-[384px] top-[165px] text-2xl font-black text-white bg-black/60 w-8 h-8 flex items-center justify-center rounded-full z-40">C</div>
+                    <div class="absolute right-[200px] bottom-[50px] text-2xl font-black text-white bg-black/60 w-8 h-8 flex items-center justify-center rounded-full z-40">D</div>
+                    <div class="absolute right-[100px] top-[250px] text-2xl font-black text-white bg-black/60 w-8 h-8 flex items-center justify-center rounded-full z-40">E</div>
+
+                    <!-- Container chứa các hạt chuyển động -->
+                    <div id="particles-container" class="absolute inset-0 pointer-events-none z-50"></div>
+                </div>
+            </div>
+
+            <!-- KHU VỰC ĐIỀU KHIỂN & LÝ THUYẾT -->
+            <div class="w-full lg:flex-1 flex flex-col gap-4">
+                
+                <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-md">
+                    <h2 class="font-bold text-xl mb-4 text-gray-800 flex items-center gap-2">
+                        <span>🎛️</span> Bảng điều khiển
+                    </h2>
+                    <div class="flex gap-3">
+                        <button id="btn-start" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition transform hover:scale-105 active:scale-95">
+                            ▶ Thực hiện lần lượt
+                        </button>
+                        <button id="btn-reset" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition opacity-50" disabled>
+                            ■ Đặt lại
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-5 rounded-xl border border-blue-200 shadow-md flex-1 flex flex-col">
+                    <h2 class="font-bold text-xl text-blue-900 mb-3 border-b border-blue-200 pb-2 flex items-center gap-2">
+                        <span>📖</span> Diễn biến quá trình
+                    </h2>
+                    
+                    <!-- Bảng thông báo trạng thái realtime -->
+                    <div id="info-status" class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500 mb-4 text-gray-700 font-medium min-h-[80px] flex items-center">
+                        Nhấn "Thực hiện lần lượt" để quan sát từng bước phản ứng xảy ra trong pin.
+                    </div>
+
+                    <div class="space-y-3 text-sm flex-1">
+                        <div class="bg-white p-3 rounded border border-gray-200 shadow-sm">
+                            <span class="font-bold text-gray-800">Cực Âm (Anode):</span> Kẽm bị oxi hóa
+                            <code class="block bg-gray-100 p-1.5 mt-1 text-center font-bold text-gray-800 rounded">Zn → Zn²⁺ + 2e⁻</code>
+                        </div>
+
+                        <div class="bg-white p-3 rounded border border-gray-200 shadow-sm">
+                            <span class="font-bold text-orange-800">Cực Dương (Cathode):</span> Đồng bị khử
+                            <code class="block bg-orange-50 p-1.5 mt-1 text-center font-bold text-orange-900 rounded">Cu²⁺ + 2e⁻ → Cu</code>
+                        </div>
+
+                        <div class="bg-indigo-50 p-3 rounded border border-indigo-200 shadow-sm mt-auto">
+                            <h3 class="font-bold text-indigo-900 mb-1 text-center">Sơ đồ Pin (Cell Notation)</h3>
+                            <div class="text-center font-mono font-bold flex justify-center items-center gap-1 text-[15px]">
+                                <span class="text-gray-700">(-)</span>
+                                <span class="text-gray-900">Zn</span>
+                                <span class="text-gray-400">|</span>
+                                <span class="text-gray-900">Zn²⁺</span>
+                                <span class="text-gray-400 font-extrabold mx-1">||</span>
+                                <span class="text-blue-800">Cu²⁺</span>
+                                <span class="text-gray-400">|</span>
+                                <span class="text-orange-700">Cu</span>
+                                <span class="text-red-600">(+)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const btnStart = document.getElementById('btn-start');
+        const btnReset = document.getElementById('btn-reset');
+        const infoStatus = document.getElementById('info-status');
+        const particlesContainer = document.getElementById('particles-container');
+        
+        let isRunning = false;
+        let runningIntervals = [];
+        const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Tọa độ chuẩn cho Web Animations API (dựa trên vùng h-[500px] w-[800px])
+        const POS = {
+            znElectrode: { x: 150, y: 300 }, // Tọa độ trên thanh Kẽm
+            cuElectrode: { x: 650, y: 300 }, // Tọa độ trên thanh Đồng
+            wireLeftX: 145, wireRightX: 639, wireTopY: 65, wireBottomY: 250, // Quỹ đạo dây điện
+            saltCenter: { x: 400, y: 175 },  // Giữa cầu muối
+            saltLeft: { x: 252, y: 260 },    // Cầu muối nhúng vào cốc A
+            saltRight: { x: 548, y: 260 }    // Cầu muối nhúng vào cốc B
+        };
+
+        // --- HÀM ĐIỀU KHIỂN CHÍNH (SEQUENCE) ---
+        async function startSequence() {
+            if (isRunning) return;
+            isRunning = true;
+            
+            // Cập nhật UI Nút
+            btnStart.disabled = true; btnStart.classList.add('opacity-50');
+            btnReset.disabled = false; btnReset.classList.remove('opacity-50');
+
+            try {
+                // [BƯỚC 1] - KẼM OXI HÓA
+                updateStatus("Bước 1: Quá trình Oxi hóa", "Tại cực Âm (A), nguyên tử Kẽm nhường 2 electron để tạo thành ion Zn²⁺ tan vào dung dịch.", "text-blue-700");
+                await sleep(1000);
+                
+                const znIon = createParticle('Zn<sup>2+</sup>', 'text-gray-800 bg-white/70 px-1 rounded shadow', POS.znElectrode.x - 10, POS.znElectrode.y);
+                const e1 = createElectron(POS.znElectrode.x - 12, POS.znElectrode.y);
+                const e2 = createElectron(POS.znElectrode.x + 4, POS.znElectrode.y);
+                
+                await Promise.all([
+                    znIon.animate([
+                        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                        { transform: 'translate(40px, 60px) scale(1.3)', opacity: 0 }
+                    ], { duration: 2500, easing: 'ease-out', fill: 'forwards' }).finished,
+                    e1.animate([{ top: POS.znElectrode.y + 'px' }, { top: POS.wireBottomY + 'px' }], { duration: 1000, fill: 'forwards' }).finished,
+                    e2.animate([{ top: POS.znElectrode.y + 'px' }, { top: (POS.wireBottomY + 10) + 'px' }], { duration: 1000, fill: 'forwards' }).finished
+                ]);
+                znIon.remove();
+
+                // [BƯỚC 2] - ELECTRON DI CHUYỂN
+                updateStatus("Bước 2: Dòng electron", "Các electron bị đẩy qua dây dẫn từ cực Âm (Kẽm) sang cực Dương (Đồng).", "text-blue-700");
+                
+                const moveE1 = e1.animate([
+                    { left: POS.wireLeftX + 'px', top: POS.wireBottomY + 'px' },
+                    { left: POS.wireLeftX + 'px', top: POS.wireTopY + 'px', offset: 0.2 },
+                    { left: POS.wireRightX + 'px', top: POS.wireTopY + 'px', offset: 0.8 },
+                    { left: POS.wireRightX + 'px', top: POS.wireBottomY + 'px' }
+                ], { duration: 4000, easing: 'linear', fill: 'forwards' }).finished;
+
+                const moveE2 = e2.animate([
+                    { left: (POS.wireLeftX+8) + 'px', top: (POS.wireBottomY+10) + 'px' },
+                    { left: (POS.wireLeftX+8) + 'px', top: (POS.wireTopY+8) + 'px', offset: 0.2 },
+                    { left: (POS.wireRightX+8) + 'px', top: (POS.wireTopY+8) + 'px', offset: 0.8 },
+                    { left: (POS.wireRightX+8) + 'px', top: (POS.wireBottomY+10) + 'px' }
+                ], { duration: 4000, easing: 'linear', fill: 'forwards' }).finished;
+
+                // [BƯỚC 3] - VÔN KẾ (Chạy song song)
+                setTimeout(() => {
+                    updateStatus("Bước 3: Phát sinh điện áp", "Dòng electron tạo ra dòng điện một chiều. Vôn kế đo được hiệu điện thế chuẩn ~1.10V.", "text-red-600");
+                    animateVoltmeter(1.10);
+                }, 1500);
+
+                await Promise.all([moveE1, moveE2]);
+
+                // [BƯỚC 4] - ĐỒNG BỊ KHỬ
+                updateStatus("Bước 4: Quá trình Khử", "Tại cực Dương (E), ion Cu²⁺ trong dung dịch nhận 2 electron và bám vào điện cực dưới dạng Đồng kim loại.", "text-orange-700");
+                
+                const cuIon = createParticle('Cu<sup>2+</sup>', 'text-blue-900 bg-white/70 px-1 rounded shadow', POS.cuElectrode.x - 60, POS.cuElectrode.y + 50);
+                await cuIon.animate([
+                    { left: (POS.cuElectrode.x - 60) + 'px', top: (POS.cuElectrode.y + 50) + 'px' },
+                    { left: (POS.cuElectrode.x - 15) + 'px', top: POS.cuElectrode.y + 'px' }
+                ], { duration: 2000, easing: 'ease-in-out', fill: 'forwards' }).finished;
+
+                // Xóa e- và biến Cu2+ thành Cu
+                e1.remove(); e2.remove();
+                cuIon.innerHTML = 'Cu';
+                cuIon.className = 'absolute text-orange-600 font-black z-30 drop-shadow-lg text-lg';
+                await cuIon.animate([
+                    { transform: 'scale(1)', opacity: 1 },
+                    { transform: 'scale(2.5)', opacity: 0 }
+                ], { duration: 1000, easing: 'ease-out', fill: 'forwards' }).finished;
+                cuIon.remove();
+
+                // Cập nhật kích thước vĩ mô (Điện cực & Dung dịch)
+                document.getElementById('electrode-zn').style.width = '45px';
+                document.getElementById('electrode-cu').style.width = '75px';
+                document.getElementById('liquid-zn').classList.add('opacity-100'); // Đục lên
+                document.getElementById('liquid-cu').classList.add('opacity-40');  // Nhạt đi
+
+                // [BƯỚC 5] - CẦU MUỐI
+                updateStatus("Bước 5: Cân bằng điện tích", "Cầu muối (C) chuyển ion K⁺ sang cốc Đồng và ion Cl⁻ sang cốc Kẽm để hoàn thành mạch và cân bằng điện.", "text-purple-700");
+                
+                const kIon = createParticle('K<sup>+</sup>', 'text-purple-800 font-black', POS.saltCenter.x, POS.saltCenter.y);
+                const clIon = createParticle('Cl<sup>-</sup>', 'text-green-700 font-black', POS.saltCenter.x, POS.saltCenter.y);
+
+                await Promise.all([
+                    kIon.animate([
+                        { left: POS.saltCenter.x + 'px', top: POS.saltCenter.y + 'px' },
+                        { left: POS.saltRight.x + 'px', top: POS.saltCenter.y + 'px', offset: 0.6 },
+                        { left: POS.saltRight.x + 'px', top: POS.saltRight.y + 'px' }
+                    ], { duration: 2500, easing: 'ease-in-out', fill: 'forwards' }).finished,
+                    clIon.animate([
+                        { left: POS.saltCenter.x + 'px', top: POS.saltCenter.y + 'px' },
+                        { left: POS.saltLeft.x + 'px', top: POS.saltCenter.y + 'px', offset: 0.6 },
+                        { left: POS.saltLeft.x + 'px', top: POS.saltLeft.y + 'px' }
+                    ], { duration: 2500, easing: 'ease-in-out', fill: 'forwards' }).finished
+                ]);
+
+                kIon.animate([{opacity: 1}, {opacity: 0}], {duration: 500, fill: 'forwards'}).finished.then(()=>kIon.remove());
+                clIon.animate([{opacity: 1}, {opacity: 0}], {duration: 500, fill: 'forwards'}).finished.then(()=>clIon.remove());
+
+                // KẾT THÚC VÀ CHẠY LIÊN TỤC
+                updateStatus("Hoàn tất quy trình!", "Các bước trên xảy ra liên tục và đồng thời trong thực tế để duy trì dòng điện ổn định.", "text-green-600");
+                startContinuousLoop();
+
+            } catch (e) {
+                // Xử lý nếu user nhấn Reset giữa chừng làm break promise
+                console.log("Animation interrupted");
+            }
+        }
+
+        // --- HÀM TIỆN ÍCH TẠO UI ---
+        function updateStatus(title, text, colorClass = "text-gray-800") {
+            infoStatus.innerHTML = `<div class="w-full"><span class="block text-lg font-black ${colorClass} mb-1">${title}</span><span class="text-gray-600">${text}</span></div>`;
+        }
+
+        function createParticle(html, classes, x, y) {
+            const el = document.createElement('div');
+            el.className = `absolute z-40 text-sm ${classes}`;
+            el.innerHTML = html;
+            el.style.left = x + 'px'; el.style.top = y + 'px';
+            particlesContainer.appendChild(el);
+            return el;
+        }
+
+        function createElectron(x, y) {
+            const el = document.createElement('div');
+            el.className = 'absolute w-[16px] h-[16px] bg-yellow-400 rounded-full shadow-[0_0_12px_#fbbf24] border border-yellow-600 flex items-center justify-center text-[10px] font-black text-gray-900 z-50';
+            el.innerHTML = 'e⁻';
+            el.style.left = x + 'px'; el.style.top = y + 'px';
+            particlesContainer.appendChild(el);
+            return el;
+        }
+
+        function animateVoltmeter(targetV) {
+            const needle = document.getElementById('voltmeter-needle');
+            const display = document.getElementById('voltage-display');
+            needle.style.transform = 'rotate(30deg)';
+            
+            let currentV = 0;
+            const interval = setInterval(() => {
+                if(!isRunning) { clearInterval(interval); return; }
+                currentV += 0.05;
+                if(currentV >= targetV) {
+                    currentV = targetV; clearInterval(interval);
+                }
+                display.innerText = currentV.toFixed(2) + 'V';
+            }, 50);
+            runningIntervals.push(interval);
+        }
+
+        // --- HÀM CHẠY BACKGROUND LIÊN TỤC SAU KHI DEMO ---
+        function startContinuousLoop() {
+            const loopId = setInterval(() => {
+                if(!isRunning) return;
+                
+                // Kẽm tan
+                const znIon = createParticle('Zn<sup>2+</sup>', 'text-gray-800 bg-white/50 px-1 rounded', POS.znElectrode.x + Math.random()*20-10, POS.znElectrode.y);
+                znIon.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.random()*40}px, ${30+Math.random()*40}px)`, opacity: 0 }], { duration: 2000, fill: 'forwards' }).finished.then(()=>znIon.remove());
+
+                // Bắn Electron
+                const e = createElectron(POS.znElectrode.x, POS.wireBottomY);
+                e.animate([{ left: POS.wireLeftX+'px', top: POS.wireBottomY+'px' }, { left: POS.wireLeftX+'px', top: POS.wireTopY+'px', offset: 0.2 }, { left: POS.wireRightX+'px', top: POS.wireTopY+'px', offset: 0.8 }, { left: POS.wireRightX+'px', top: POS.wireBottomY+'px' }], { duration: 3000, easing: 'linear', fill: 'forwards' }).finished.then(()=>e.remove());
+
+                // Đồng kết tủa
+                const cuIon = createParticle('Cu<sup>2+</sup>', 'text-blue-900 bg-white/50 px-1 rounded', POS.cuElectrode.x - 30, POS.cuElectrode.y + 40);
+                cuIon.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(20px, -40px)`, opacity: 0 }], { duration: 1500, fill: 'forwards' }).finished.then(()=>cuIon.remove());
+
+                // Cầu muối bù trừ
+                const isK = Math.random() > 0.5;
+                const saltIon = createParticle(isK ? 'K<sup>+</sup>' : 'Cl<sup>-</sup>', isK ? 'text-purple-700 font-bold' : 'text-green-700 font-bold', POS.saltCenter.x, POS.saltCenter.y);
+                saltIon.animate([
+                    { left: POS.saltCenter.x+'px', top: POS.saltCenter.y+'px', opacity: 1 },
+                    { left: (isK ? POS.saltRight.x : POS.saltLeft.x)+'px', top: (isK ? POS.saltRight.y : POS.saltLeft.y)+'px', opacity: 0 }
+                ], {duration: 2500, fill:'forwards'}).finished.then(()=>saltIon.remove());
+
+            }, 1000); // Mỗi giây sinh 1 loạt hạt
+            runningIntervals.push(loopId);
+        }
+
+        // --- HÀM RESET TRẠNG THÁI ---
+        function resetSimulation() {
+            isRunning = false; // Ngắt promise và intervals
+            runningIntervals.forEach(clearInterval); runningIntervals = [];
+            particlesContainer.innerHTML = '';
+            
+            // Đặt lại nút
+            btnStart.disabled = false; btnStart.classList.remove('opacity-50');
+            btnReset.disabled = true; btnReset.classList.add('opacity-50');
+            
+            updateStatus("Sẵn sàng!", "Nhấn 'Thực hiện lần lượt' để quan sát từng bước phản ứng xảy ra trong pin.");
+            
+            // Đặt lại thông số vĩ mô
+            document.getElementById('voltmeter-needle').style.transform = 'rotate(-45deg)';
+            document.getElementById('voltage-display').innerText = '0.00V';
+            document.getElementById('electrode-zn').style.width = '60px';
+            document.getElementById('electrode-cu').style.width = '60px';
+            document.getElementById('liquid-zn').classList.remove('opacity-100');
+            document.getElementById('liquid-cu').classList.remove('opacity-40');
+        }
+
+        // Lắng nghe sự kiện
+        btnStart.addEventListener('click', startSequence);
+        btnReset.addEventListener('click', resetSimulation);
+    </script>
+</body>
+</html>
